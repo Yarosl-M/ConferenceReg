@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="stuff.md" />
+  </Folder>
+  <Project Path="ConferenceReg.App/ConferenceReg.App.csproj" />
+</Solution>
