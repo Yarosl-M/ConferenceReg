@@ -5,4 +5,5 @@
   <Project Path="ConferenceReg.Api/ConferenceReg.Api.csproj" Id="a5aef77d-00c0-4074-93f1-d0122bcdeab0" />
   <Project Path="ConferenceReg.App/ConferenceReg.App.csproj" />
   <Project Path="ConferenceReg.Domain/ConferenceReg.Domain.csproj" Id="1ac5e93b-2695-4705-b43d-1d983654805b" />
+  <Project Path="ConferenceReg.Infrastructure/ConferenceReg.Infrastructure.csproj" Id="90b7b2e9-877f-4bfa-9009-ba8e3210cb2d" />
 </Solution>
