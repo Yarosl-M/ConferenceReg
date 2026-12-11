@@ -28,7 +28,7 @@ namespace ConferenceReg.App
             app.UseAntiforgery();
 
             app.MapStaticAssets();
-            app.MapRazorComponents<App>()
+            app.MapRazorComponents<global::ConferenceReg.App.Components.App>()
                 .AddInteractiveServerRenderMode();
 
             app.Run();
