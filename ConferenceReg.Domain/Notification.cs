@@ -10,6 +10,6 @@ namespace ConferenceReg.Domain
         public DateTime? SentAt { get; set; }
 
         public ConferenceParticipant Participant { get; set; } = null!;
-        public Application Application { get; set; } = null!;
+        public PaperApplication Application { get; set; } = null!;
     }
 }

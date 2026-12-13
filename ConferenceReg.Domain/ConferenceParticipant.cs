@@ -18,11 +18,11 @@ namespace ConferenceReg.Domain
         public ICollection<string> Achievements { get; set; } = new List<string>();
         public string? SpinCode { get; set; }
 
-        public ICollection<Application> Applications { get; set; } = new List<Application>();
+        public ICollection<PaperApplication> Applications { get; set; } = new List<PaperApplication>();
         public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
         public ICollection<Certificate> Certificates { get; set; } = new List<Certificate>();
 
-        public void SubmitApplication(Application application)
+        public void SubmitApplication(PaperApplication application)
         {
             application.Participant = this;
             Applications.Add(application);

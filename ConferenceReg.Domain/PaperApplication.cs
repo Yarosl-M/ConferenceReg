@@ -3,7 +3,7 @@ namespace ConferenceReg.Domain
     /// <summary>
     /// Заявка на доклад
     /// </summary>
-    public class Application
+    public class PaperApplication
     {
         // теперь (apparently) сама проверяет, допустимы ли разнзые действия с ней
         // при принятии или отклонении также создаёт ответ модератора (условно говоря,

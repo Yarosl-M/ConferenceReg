@@ -5,24 +5,24 @@ namespace ConferenceReg.Domain
     /// </summary>
     public class Moderator : User
         // теперь (apparently too) методы просто передают действие заявке (т. е. вызывают методы
-        // Application), а не делают что-то с ней сами
+        // PaperApplication), а не делают что-то с ней сами
     {
-        public ICollection<Application> Applications { get; set; } = new List<Application>();
+        public ICollection<PaperApplication> Applications { get; set; } = new List<PaperApplication>();
         public ICollection<Response> Responses { get; set; } = new List<Response>();
 
-        public void ReviewApplication(Application application)
+        public void ReviewApplication(PaperApplication application)
         {
             ArgumentNullException.ThrowIfNull(application);
             application.Review(this);
         }
 
-        public void AcceptApplication(Application application)
+        public void AcceptApplication(PaperApplication application)
         {
             ArgumentNullException.ThrowIfNull(application);
             application.Accept(this);
         }
 
-        public void RejectApplication(Application application, string reason)
+        public void RejectApplication(PaperApplication application, string reason)
         {
             ArgumentNullException.ThrowIfNull(application);
             application.Reject(this, reason);

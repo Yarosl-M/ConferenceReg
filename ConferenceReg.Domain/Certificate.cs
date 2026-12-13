@@ -10,7 +10,7 @@ namespace ConferenceReg.Domain
         public string Number { get; set; } = string.Empty;
         public DateTime IssuedAt { get; set; }
 
-        public Application Application { get; set; } = null!;
+        public PaperApplication Application { get; set; } = null!;
         public ConferenceParticipant Participant { get; set; } = null!;
     }
 }

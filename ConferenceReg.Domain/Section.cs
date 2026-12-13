@@ -13,6 +13,6 @@ namespace ConferenceReg.Domain
         public DateTime EndDateTime { get; set; }
         public string Place { get; set; } = string.Empty;
 
-        public ICollection<Application> Applications { get; set; } = new List<Application>();
+        public ICollection<PaperApplication> Applications { get; set; } = new List<PaperApplication>();
     }
 }

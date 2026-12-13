@@ -12,7 +12,7 @@ namespace ConferenceReg.Domain
         public string? Text { get; set; }
 
         public Speaker Speaker { get; set; } = null!;
-        public ICollection<Application> Applications { get; set; } = new List<Application>();
+        public ICollection<PaperApplication> Applications { get; set; } = new List<PaperApplication>();
         public ICollection<Invitation> Invitations { get; set; } = new List<Invitation>();
         public ICollection<Material> Materials { get; set; } = new List<Material>();
     }
