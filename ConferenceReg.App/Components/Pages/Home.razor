@@ -1,7 +1,201 @@
-﻿@page "/"
+@page "/"
+@rendermode InteractiveServer
+@using ConferenceReg.Contracts
 
-<PageTitle>Home</PageTitle>
-
-<h1>Hello, world!</h1>
-
-Welcome to your new app.
+<PageTitle>Спектр · Научная конференция</PageTitle>
+<header>
+    <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+            @for (int i = 0; i < 10; i++)
+            {
+                <ellipse cx="18" cy="18" rx="6" ry="17" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(@(i * 18) 18 18)" />
+            }
+        </svg>
+        Спектр
+    </div>
+    @if (user == null)
+    {
+        <button class="outline" @onclick="() => { register = !register; error = null; }">@(register ? "Войти" : "Регистрация")</button>
+    }
+    else
+    {
+        <div class="actions"><span>@user.Name</span><button class="outline" disabled="@busy" @onclick="Logout">Выйти</button></div>
+    }
+</header>
+<main>
+    <aside>
+        <div class="poster">
+            <div class="tag">Научная конференция</div>
+            <h1>Цифровые<br />технологии</h1>
+            @if (sections.Length > 0)
+            {
+                <div class="date">@sections[0].Start.ToString("d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))</div>
+            }
+            <svg viewBox="0 0 540 240" preserveAspectRatio="none" aria-hidden="true">
+                <circle cx="428" cy="83" r="64" fill="#ffb57d" />
+                @for (int i = 0; i < 38; i++)
+                {
+                    <path d="M -10 @(132 + i * 4) C 165 @(65 + i * 4), 235 @(355 - i * 8), 555 @(38 + i * 6)" stroke="#d6e5ff" stroke-width="1.3" fill="none" />
+                }
+            </svg>
+        </div>
+        <div class="program">
+            <h2>Программа секций</h2>
+            @foreach (var s in sections)
+            {
+                <div class="row"><time>@s.Start.ToString("HH:mm")</time><div><strong>@s.Name</strong><small>@s.Place · до @s.End.ToString("HH:mm")</small></div></div>
+            }
+        </div>
+    </aside>
+    <section class="panel">
+        @if (error != null) { <div class="message error" role="alert">@error</div> }
+        @if (notice != null) { <div class="message" role="status">@notice</div> }
+        @if (user == null)
+        {
+            <h2>@(register ? "Регистрация участника" : "Вход в кабинет")</h2>
+            <p>@(register ? "Выберите, как вы будете участвовать в конференции." : "Введите почту и пароль от своей учётной записи.")</p>
+            <form @onsubmit="Enter" @onsubmit:preventDefault>
+                <fieldset disabled="@busy">
+                    @if (register)
+                    {
+                        <div class="roles">
+                            @foreach (var key in new[] { "Speaker", "Listener", "CoSpeaker" })
+                            {
+                                <button type="button" aria-pressed="@(role == key ? "true" : "false")" @onclick="() => role = key">@Label(key)</button>
+                            }
+                        </div>
+                        <label>ФИО<input required minlength="2" maxlength="120" autocomplete="name" @bind="name" placeholder="Иванов Иван Иванович" /></label>
+                        <label>Место работы или учёбы<input required maxlength="160" @bind="workplace" placeholder="Организация или вуз" /></label>
+                        <div class="pair">
+                            <label>Учёная степень<input maxlength="120" placeholder="Если есть" @bind="degree" /></label>
+                            <label>Учёное звание<input maxlength="120" placeholder="Если есть" @bind="title" /></label>
+                        </div>
+                    }
+                    <div class="@(register ? "pair" : "")">
+                        <label>Электронная почта<input required maxlength="254" type="email" placeholder="name@example.ru" autocomplete="email" @bind="email" /></label>
+                        @if (register)
+                        {
+                            <label>Телефон<input required maxlength="32" type="tel" placeholder="+7 900 000-00-00" autocomplete="tel" @bind="phone" /></label>
+                        }
+                    </div>
+                    <label>Пароль<input required type="password" minlength="8" maxlength="128" placeholder="Не менее 8 символов" autocomplete="@(register ? "new-password" : "current-password")" @bind="password" /></label>
+                    <button class="primary wide">@(register ? "Создать аккаунт" : "Войти") <span>→</span></button>
+                </fieldset>
+            </form>
+            <div class="switch">@(register ? "Уже есть аккаунт?" : "Впервые на конференции?")
+                <button class="link" @onclick="() => { register = !register; error = null; }">@(register ? "Войти" : "Зарегистрироваться")</button>
+            </div>
+        }
+        else if (editing)
+        {
+            <h2>@(editId == null ? "Новая заявка" : "Изменение заявки")</h2>
+            <p>@Label(user.Role) · @user.Name</p>
+            <form @onsubmit="Save" @onsubmit:preventDefault>
+                <fieldset disabled="@busy">
+                    <label>Секция<select @bind="section">@foreach (var s in sections) { <option value="@s.Id">@s.Name</option> }</select></label>
+                    @if (user.Role == "Speaker")
+                    {
+                        <label>Название доклада<input required maxlength="240" @bind="paperTitle" /></label>
+                        <label>Аннотация<textarea rows="5" maxlength="3000" @bind="annotation"></textarea></label>
+                        @foreach (var g in guests)
+                        {
+                            <div @key="g">
+                                <div class="pair">
+                                    <label>ФИО содокладчика<input required maxlength="120" @bind="g.Name" /></label>
+                                    <label>Почта<input required type="email" maxlength="254" @bind="g.Email" /></label>
+                                </div>
+                                <button class="link danger" type="button" @onclick="() => guests.Remove(g)">Убрать содокладчика</button>
+                            </div>
+                        }
+                        @if (guests.Count < 20)
+                        {
+                            <button type="button" class="link" @onclick="() => guests.Add(new())">+ Добавить содокладчика</button>
+                        }
+                    }
+                    <div class="actions">
+                        <button class="primary">Сохранить</button>
+                        <button class="outline" type="button" @onclick="() => { editing = false; error = null; }">Отмена</button>
+                    </div>
+                </fieldset>
+            </form>
+        }
+        else
+        {
+            <div class="between">
+                <h2>@(user.Role switch { "Moderator" => "Заявки участников", "CoSpeaker" => "Мои доклады", _ => "Мои заявки" })</h2>
+                <button class="link" disabled="@busy" @onclick="() => Run(Refresh)">Обновить</button>
+            </div>
+            <p>@Label(user.Role) · @user.Email</p>
+            <fieldset disabled="@busy">
+                @if (user.Role == "CoSpeaker")
+                {
+                    <label>Код от докладчика<input @bind="code" placeholder="Введите код приглашения" /></label>
+                    <button class="primary" @onclick="Join">Принять приглашение</button>
+                }
+                else if (user.Role != "Moderator")
+                {
+                    <button class="primary" @onclick="() => Edit()">+ Новая заявка</button>
+                }
+                @if (applications.Length == 0)
+                {
+                    <p>@(user.Role == "CoSpeaker" ? "Здесь появятся одобренные доклады по принятым приглашениям." : "Пока нет заявок.")</p>
+                }
+                @foreach (var a in applications)
+                {
+                    <article @key="a.Id">
+                        <div class="between"><strong class="status @a.Status">@Label(a.Status)</strong><small>@Label(a.Role)</small></div>
+                        <h3>@(a.Title ?? a.Section)</h3>
+                        <p>@a.Name @(a.Title != null ? "· " + a.Section : "")</p>
+                        @if (!string.IsNullOrWhiteSpace(a.Annotation)) { <p class="abstract">@a.Annotation</p> }
+                        @foreach (var i in a.Invitations)
+                        {
+                            <div class="invite">@i.Name · @i.Email
+                                @if (i.Confirmed) { <small>Участие подтверждено</small> }
+                                else if (a.Status != "Draft") { <small>Передайте содокладчику код</small><code>@i.Code</code> }
+                            </div>
+                        }
+                        @if (a.Certificate != null) { <div class="message">Номер сертификата<br /><code>@a.Certificate</code></div> }
+                        @foreach (var d in a.Decisions)
+                        {
+                            <small>@d.Created.ToString("dd.MM.yyyy") · @Label(d.Result) @d.Comment</small>
+                        }
+                        @if (user.Role == "Moderator")
+                        {
+                            @if (a.Status == "Submitted")
+                            {
+                                <button class="primary" @onclick='() => Change($"{a.Id}/review")'>Взять на проверку</button>
+                            }
+                            else if (a.Status == "UnderReview" && a.CanReview)
+                            {
+                                <label>Причина отклонения<textarea @bind="reasons[a.Id]" maxlength="1500"></textarea></label>
+                                <div class="actions">
+                                    <button class="primary" @onclick='() => Change($"{a.Id}/decision?accept=true", new Review(null))'>Одобрить</button>
+                                    <button class="outline danger" @onclick='() => Change($"{a.Id}/decision?accept=false", new Review(reasons[a.Id]))'>Отклонить</button>
+                                </div>
+                            }
+                        }
+                        else if (a.Status is "Draft" or "Rejected")
+                        {
+                            @if (deleteId == a.Id)
+                            {
+                                <p>Удалить черновик вместе с приглашениями?</p>
+                                <div class="actions">
+                                    <button class="outline danger" @onclick="() => Change(a.Id.ToString(), null, HttpMethod.Delete)">Да, удалить</button>
+                                    <button class="outline" @onclick="() => deleteId = null">Отмена</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="actions">
+                                    <button class="primary" @onclick='() => Change($"{a.Id}/submit")'>Отправить</button>
+                                    <button class="outline" @onclick="() => Edit(a)">Изменить</button>
+                                    @if (a.Status == "Draft") { <button class="link danger" @onclick="() => deleteId = a.Id">Удалить</button> }
+                                </div>
+                            }
+                        }
+                    </article>
+                }
+            </fieldset>
+        }
+    </section>
+</main>

@@ -8,6 +8,15 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\ConferenceReg.Infrastructure\ConferenceReg.Infrastructure.csproj" />
+    <ProjectReference Include="..\ConferenceReg.Domain\ConferenceReg.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Contracts.cs" Link="Contracts.cs" />
+  </ItemGroup>
 </Project>

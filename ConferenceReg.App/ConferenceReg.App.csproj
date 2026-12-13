@@ -7,4 +7,7 @@
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Contracts.cs" Link="Contracts.cs" />
+  </ItemGroup>
 </Project>
