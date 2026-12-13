@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Solution Items/">
-    <File Path="stuff.md" />
+    <File Path="domain.puml" />
+    <File Path="notes.md" />
   </Folder>
   <Project Path="ConferenceReg.Api/ConferenceReg.Api.csproj" Id="a5aef77d-00c0-4074-93f1-d0122bcdeab0" />
   <Project Path="ConferenceReg.App/ConferenceReg.App.csproj" />
