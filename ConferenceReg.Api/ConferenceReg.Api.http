@@ -1,6 +1,9 @@
-@ConferenceReg.Api_HostAddress = http://localhost:5080
+@api = http://localhost:5080/api
 
-GET {{ConferenceReg.Api_HostAddress}}/weatherforecast/
+GET {{api}}/sections
 Accept: application/json
 
 ###
+
+GET http://localhost:5080/openapi/v1.json
+Accept: application/json
