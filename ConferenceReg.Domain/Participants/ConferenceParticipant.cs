@@ -48,14 +48,14 @@ public abstract class ConferenceParticipant : IAggregateRoot
         SpinCode = spinCode;
     }
 
-    public Application SubmitApplication(Section section, Paper? paper = null)
+    public PaperApplication SubmitApplication(Section section, Paper? paper = null)
     {
-        var application = new Application(this, section, paper);
+        var application = new PaperApplication(this, section, paper);
         application.Submit();
         return application;
     }
 
-    public Response? ViewResponse(Application application)
+    public Response? ViewResponse(PaperApplication application)
     {
         if (application.ParticipantId != Id)
             throw new DomainConflictException("Можно просматривать ответ только на свою заявку.");

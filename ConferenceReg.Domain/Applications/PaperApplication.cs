@@ -4,7 +4,7 @@ using ConferenceReg.Domain.Participants;
 
 namespace ConferenceReg.Domain.Applications;
 
-public sealed class Application : IAggregateRoot
+public sealed class PaperApplication : IAggregateRoot
 {
     private readonly List<Notification> _notifications = [];
 
@@ -20,9 +20,9 @@ public sealed class Application : IAggregateRoot
     public IReadOnlyCollection<Notification> Notifications => _notifications.AsReadOnly();
     public Certificate? Certificate { get; private set; }
 
-    private Application() { }
+    private PaperApplication() { }
 
-    public Application(ConferenceParticipant participant, Section section, Paper? paper = null)
+    public PaperApplication(ConferenceParticipant participant, Section section, Paper? paper = null)
     {
         ArgumentNullException.ThrowIfNull(participant);
         ParticipantId = participant.Id;

@@ -12,14 +12,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace ConferenceReg.Api.Controllers;
 
 public sealed class ApplicationsController(
-    IRepository<Application> applications,
+    IRepository<PaperApplication> applications,
     IRepository<Section> sections,
     IRepository<Paper> papers,
     IFileStore files,
     CurrentAccount current) : ApiController
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<Application>>> List(CancellationToken ct)
+    public async Task<ActionResult<IReadOnlyList<PaperApplication>>> List(CancellationToken ct)
     {
         if (current.Participant is { } participant)
             return Ok(await applications.ListAsync(a => a.ParticipantId == participant.Id, ct));
@@ -28,7 +28,7 @@ public sealed class ApplicationsController(
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<Application>> GetById(Guid id, CancellationToken ct)
+    public async Task<ActionResult<PaperApplication>> GetById(Guid id, CancellationToken ct)
     {
         var application = await applications.GetByIdAsync(id, ct);
         if (application is null) return NotFound();
@@ -39,7 +39,7 @@ public sealed class ApplicationsController(
     }
 
     [HttpPost]
-    public async Task<ActionResult<Application>> Create(DraftRequest request, CancellationToken ct)
+    public async Task<ActionResult<PaperApplication>> Create(DraftRequest request, CancellationToken ct)
     {
         if (current.Participant is not { } participant) return Forbid();
         var section = await sections.GetByIdAsync(request.GetSectionId(), ct);
@@ -47,7 +47,7 @@ public sealed class ApplicationsController(
         var paper = request.PaperId is Guid paperId ? await papers.GetByIdAsync(paperId, ct) : null;
         if (request.PaperId.HasValue && paper is null) return NotFound();
 
-        var application = new Application(participant, section, paper);
+        var application = new PaperApplication(participant, section, paper);
         await applications.AddAsync(application, ct);
         return CreatedAtAction(nameof(GetById), new { application.Id }, application);
     }
@@ -133,7 +133,7 @@ public sealed class ApplicationsController(
         return data == null ? NotFound() : File(data.Content, "application/octet-stream", data.Name);
     }
 
-    private async Task<IActionResult> Moderate(Guid id, Action<Moderator, Application> action, CancellationToken ct)
+    private async Task<IActionResult> Moderate(Guid id, Action<Moderator, PaperApplication> action, CancellationToken ct)
     {
         var application = await applications.GetByIdAsync(id, ct);
         if (application is null) return NotFound();

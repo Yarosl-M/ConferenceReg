@@ -15,7 +15,7 @@ public sealed class ConferenceRegDbContext(DbContextOptions<ConferenceRegDbConte
     public DbSet<ConferenceParticipant> Participants => Set<ConferenceParticipant>();
     public DbSet<Moderator> Moderators => Set<Moderator>();
     public DbSet<Paper> Papers => Set<Paper>();
-    public DbSet<Application> Applications => Set<Application>();
+    public DbSet<PaperApplication> Applications => Set<PaperApplication>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -36,7 +36,7 @@ public sealed class ConferenceRegDbContext(DbContextOptions<ConferenceRegDbConte
                 "(PaperId IS NULL) <> (ApplicationId IS NULL)"));
             files.Property(f => f.Id).ValueGeneratedNever();
             files.HasOne<Paper>().WithMany().HasForeignKey(f => f.PaperId).OnDelete(DeleteBehavior.Cascade);
-            files.HasOne<Application>().WithMany().HasForeignKey(f => f.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+            files.HasOne<PaperApplication>().WithMany().HasForeignKey(f => f.ApplicationId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ConferenceRegDbContext).Assembly);
     }

@@ -7,9 +7,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace ConferenceReg.Infrastructure.Persistence.Configurations;
 
-internal sealed class ApplicationConfiguration : IEntityTypeConfiguration<Application>
+internal sealed class ApplicationConfiguration : IEntityTypeConfiguration<PaperApplication>
 {
-    public void Configure(EntityTypeBuilder<Application> builder)
+    public void Configure(EntityTypeBuilder<PaperApplication> builder)
     {
         builder.Property(a => a.ParticipationRole).HasConversion<string>();
         builder.Property(a => a.Status).HasConversion<string>().IsConcurrencyToken();

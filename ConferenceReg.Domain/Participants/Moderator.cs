@@ -24,9 +24,9 @@ public sealed class Moderator : IAggregateRoot
         Email = email;
     }
 
-    public void ReviewApplication(Application application) => application.StartReview(this);
+    public void ReviewApplication(PaperApplication application) => application.StartReview(this);
 
-    public void AcceptApplication(Application application) => application.Accept(this);
+    public void AcceptApplication(PaperApplication application) => application.Accept(this);
 
-    public void RejectApplication(Application application, string reason) => application.Reject(this, reason);
+    public void RejectApplication(PaperApplication application, string reason) => application.Reject(this, reason);
 }
