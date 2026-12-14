@@ -14,9 +14,8 @@
     else if (created is { } account)
     {
         <section class="panel">
-            <h2>Профиль создан</h2>
-            <p>Сохраните ID для входа. Пароль вы указали при регистрации.</p>
-            <code>@account.Id</code>
+            <h2>Регистрация завершена</h2>
+            <p>Профиль создан. Теперь можно перейти в личный кабинет.</p>
             <div class="actions"><button @onclick="Login" disabled="@Busy">Войти в кабинет →</button></div>
             <a href="login">Ввести данные заново</a>
         </section>
