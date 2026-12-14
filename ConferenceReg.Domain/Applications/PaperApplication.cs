@@ -58,8 +58,19 @@ public sealed class PaperApplication : IAggregateRoot
         ChangeStatus(ApplicationStatus.Submitted, "Заявка подана.");
     }
 
+    public void Resubmit()
+    {
+        if (Status != ApplicationStatus.Rejected)
+            throw new DomainConflictException("Повторно подать можно только отклонённую заявку.");
+
+        SubmittedAt = DateTime.UtcNow;
+        ModeratorId = null;
+        ChangeStatus(ApplicationStatus.Submitted, "Заявка подана повторно.");
+    }
+
     internal void StartReview(Moderator moderator)
     {
+        ArgumentNullException.ThrowIfNull(moderator);
         if (Status != ApplicationStatus.Submitted)
             throw new DomainConflictException("Заявка не ожидает рассмотрения.");
 
@@ -77,6 +88,7 @@ public sealed class PaperApplication : IAggregateRoot
 
     private void Decide(Moderator moderator, ReviewResult result, string? comments)
     {
+        ArgumentNullException.ThrowIfNull(moderator);
         if (Status != ApplicationStatus.UnderReview || ModeratorId != moderator.Id)
             throw new DomainConflictException("Решение принимает модератор, рассматривающий заявку.");
 
