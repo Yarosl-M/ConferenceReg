@@ -21,13 +21,4 @@ namespace ConferenceReg.Domain
         Accepted,
         Rejected
     }
-
-    /// <summary>
-    /// Статус приглашения содокладчику
-    /// </summary>
-    public enum InvitationStatus
-    {
-        PendingConfirmation,
-        Confirmed
-    }
 }

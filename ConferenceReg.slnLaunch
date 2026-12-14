@@ -1,0 +1,9 @@
+[
+  {
+    "Name": "ConferenceReg",
+    "Projects": [
+      { "Path": "ConferenceReg.Api\\ConferenceReg.Api.csproj", "Action": "Start", "DebugTarget": "https" },
+      { "Path": "ConferenceReg.Front\\ConferenceReg.Front.csproj", "Action": "Start", "DebugTarget": "https" }
+    ]
+  }
+]

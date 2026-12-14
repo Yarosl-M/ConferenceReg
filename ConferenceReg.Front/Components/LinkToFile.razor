@@ -1,0 +1,19 @@
+@inherits PortalPage
+@if (Url == null)
+{
+    <button type="button" class="quiet" disabled="@Busy" @onclick="Download">
+        @(Busy ? "Скачивание…" : $"Скачать · {Label}")
+    </button>
+    @if (Error != null) { <span role="alert" class="alert">@Error</span> }
+}
+else if (Display.WebLink(Url))
+{
+    <a href="@Url" target="_blank" rel="noopener noreferrer">@Label ↗</a>
+}
+else { <span>@Label · Ссылка недоступна</span> }
+@code {
+    [Parameter] public string? Url { get; set; }
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    private Task Download() => Run(() => Api.Download(Path, Js));
+}

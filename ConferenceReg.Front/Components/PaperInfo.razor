@@ -1,0 +1,14 @@
+<p>@Value.Annotation</p>
+@if (Value.Keywords.Length > 0) { <p class="hint">@string.Join(" · ", Value.Keywords)</p> }
+@if (!string.IsNullOrWhiteSpace(Value.Text)) { <details><summary>Текст доклада</summary><p class="text">@Value.Text</p></details> }
+@foreach (var file in Value.Materials)
+{
+    <div class="row">
+        <LinkToFile Url="@file.FileUri" Label="@file.FileName" Path="@($"papers/{Value.Id}/materials/{file.Id}/file")" />
+        @if (Edit.HasDelegate) { <button class="quiet" @onclick="() => Edit.InvokeAsync(file)">Изменить материал</button> }
+    </div>
+}
+@code {
+    [Parameter, EditorRequired] public Paper Value { get; set; } = null!;
+    [Parameter] public EventCallback<Material> Edit { get; set; }
+}

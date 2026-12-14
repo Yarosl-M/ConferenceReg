@@ -1,0 +1,32 @@
+<div class="picker">
+    <label>@Label
+        <InputFile @key="generation" OnChange="Choose" disabled="@Disabled" required="@Required"
+            accept=".pdf,.doc,.docx,.ppt,.pptx,.odt,.odp,.txt,.rtf,.xls,.xlsx,.csv,.png,.jpg,.jpeg" />
+    </label>
+    @if (File != null)
+    {
+        <button type="button" class="quiet" disabled="@Disabled" @onclick="Clear">Убрать файл</button>
+    }
+    <p class="hint">До 20 МБ. PDF, документы, презентации, таблицы, PNG или JPEG.</p>
+    @if (File is { Size: <= 0 or > ConferenceApi.MaxFileSize })
+    {
+        <p role="alert" class="alert">Выберите непустой файл размером до 20 МБ.</p>
+    }
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Файл с компьютера";
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public IBrowserFile? File { get; set; }
+    [Parameter] public EventCallback<IBrowserFile?> FileChanged { get; set; }
+    private int generation;
+    private bool hadFile;
+    protected override void OnParametersSet()
+    {
+        if (hadFile && File == null) generation++;
+        hadFile = File != null;
+    }
+    private Task Choose(InputFileChangeEventArgs e) => FileChanged.InvokeAsync(e.FileCount == 0 ? null : e.File);
+    private Task Clear() => FileChanged.InvokeAsync(null);
+}

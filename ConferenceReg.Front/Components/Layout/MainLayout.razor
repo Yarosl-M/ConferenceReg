@@ -1,0 +1,60 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject ConferenceApi Api
+@inject NavigationManager Nav
+
+<header>
+    <div class="wrap bar">
+        <a class="brand" href=""><img src="mark.svg" alt="" width="34" height="34" />ConferenceReg</a>
+        <nav aria-label="Основное меню">
+            <NavLink href="" Match="NavLinkMatch.All">Секции</NavLink>
+            @if (Api.User is { } user)
+            {
+                <NavLink href="applications">@(user.IsModerator ? "Рассмотрение заявок" : "Мои заявки")</NavLink>
+                <NavLink href="papers">Доклады</NavLink>
+                @if (user.IsModerator) { <NavLink href="people">Пользователи</NavLink> }
+            }
+        </nav>
+        <div class="actions">
+            @if (Api.User is { } member)
+            {
+                <NavLink class="account" href="profile"><b>@member.Name[..1].ToUpperInvariant()</b>Профиль</NavLink>
+                <button class="quiet" @onclick="Logout">Выйти</button>
+            }
+            else if (ready)
+            {
+                <a class="quiet" href="login">Войти</a>
+                <a class="btn" href="register">Регистрация</a>
+            }
+        </div>
+    </div>
+</header>
+<main class="wrap">
+    @if (!ready) { <p role="status">Загружаем программу конференции…</p> }
+    else
+    {
+        @if (notice != null) { <div class="alert" role="alert">@notice</div> }
+        <div @key="Api.User?.Id">@Body</div>
+    }
+</main>
+<footer class="wrap">ConferenceReg <span>Научно-техническая конференция</span></footer>
+<div id="blazor-error-ui" data-nosnippet>
+    Связь прервана. <a href="">Вернуться к программе</a>
+</div>
+
+@code {
+    private bool ready;
+    private string? notice;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { await Api.Restore(); }
+        catch (ApiError e) { notice = e.Message; }
+        Api.Changed += Changed;
+        ready = true;
+        StateHasChanged();
+    }
+    private void Changed() { notice = null; StateHasChanged(); }
+    private async Task Logout() { await Api.Logout(); Nav.NavigateTo("/"); }
+    public void Dispose() => Api.Changed -= Changed;
+}

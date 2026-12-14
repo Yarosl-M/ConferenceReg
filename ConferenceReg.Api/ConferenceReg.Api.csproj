@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Remove="http-client.env.json" />
+    <None Include="http-client.env.json" Condition="Exists('http-client.env.json')" />
+    <ProjectReference Include="..\ConferenceReg.Domain\ConferenceReg.Domain.csproj" />
+    <ProjectReference Include="..\ConferenceReg.Infrastructure\ConferenceReg.Infrastructure.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
   </ItemGroup>
 

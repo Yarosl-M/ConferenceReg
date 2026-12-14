@@ -1,0 +1,255 @@
+@page "/applications"
+@inherits PortalPage
+<PageTitle>Заявки · ConferenceReg</PageTitle>
+@if (Api.User is not { } user) { <SignInPrompt /> }
+else
+{
+    <div class="heading">
+        <h1>@(user.IsModerator ? "Заявки участников" : "Мои заявки на участие")</h1>
+        <div class="actions">
+            <button class="secondary" disabled="@Busy" @onclick="Refresh">Обновить</button>
+            @if (!user.IsModerator) { <button @onclick="() => Edit(null)">Новая заявка</button> }
+        </div>
+    </div>
+    <p>@(user.IsModerator
+        ? "Откройте заявку на участие в секции, чтобы посмотреть материалы и принять решение."
+        : "Заявка регистрирует вас в выбранной секции. Здесь можно отправить черновик, узнать решение и скачать сертификат.")</p>
+    <Feedback Busy="Busy" Error="@Error" Success="@Success" />
+    @if (editing && !user.IsModerator)
+    {
+        <form class="panel" @onsubmit="SaveDraft" @onsubmit:preventDefault>
+            <div class="eyebrow">@Display.Role(papers.FirstOrDefault(p => p.Id == paperId)?.RoleFor(user) ?? user.Role)</div>
+            <h2>@(editId == null ? "Новая заявка" : "Изменение черновика")</h2>
+            @if (sections.Length == 0) { <p>Пока нет одобренных секций. <a href="/">@(user.Role == "Speaker" ? "Предложить секцию" : "К программе")</a></p> }
+            else
+            {
+                <label>Секция конференции
+                    <select required @bind="sectionId">
+                        <option value="">Выберите секцию</option>
+                        @foreach (var s in sections) { <option value="@s.Id">@s.Name · @s.Dates</option> }
+                    </select>
+                </label>
+                @if (user.Role != "Listener")
+                {
+                    <label>Доклад
+                        <select required @bind="paperId" @bind:after="ResetAttachment" disabled="@Busy">
+                            <option value="">Выберите доклад</option>
+                            @foreach (var p in papers) { <option value="@p.Id">@p.Name · @Display.Role(p.RoleFor(user))</option> }
+                        </select>
+                    </label>
+                    <a href="@($"papers?section={sectionId}")">Мои доклады и приглашения →</a>
+                    @if (papers.FirstOrDefault(p => p.Id == paperId) is { } selectedPaper)
+                    {
+                        <div class="sub">
+                            @foreach (var file in selectedPaper.Materials)
+                            {
+                                <LinkToFile Url="@file.FileUri" Label="@file.FileName" Path="@($"papers/{paperId}/materials/{file.Id}/file")" />
+                            }
+                            @if (selectedPaper.SpeakerId == user.Id)
+                            {
+                                <FilePicker @key="paperId" Label="Добавить файл к выбранному докладу (необязательно)" @bind-File="attachment" Disabled="Busy" />
+                            }
+                            else
+                            {
+                                <p>В этом докладе вы содокладчик. Материалы может изменить только автор.</p>
+                            }
+                        </div>
+                    }
+                }
+                <p class="hint">После сохранения откройте черновик и нажмите «Подать заявку».</p>
+            }
+            <div class="actions">
+                <button disabled="@(Busy || sections.Length == 0 || (user.Role != "Listener" && papers.Length == 0))">Сохранить черновик</button>
+                <button type="button" class="quiet" @onclick="() => editing = false">Отмена</button>
+            </div>
+        </form>
+    }
+    <div class="heading">
+        <h2>Все заявки <small>@items.Length</small></h2>
+        <select aria-label="Статус заявки" @bind="filter">
+            <option value="">Все статусы</option>
+            @foreach (var status in items.Select(a => a.Status).Distinct())
+            { <option value="@status">@Display.Status(status)</option> }
+        </select>
+    </div>
+    @if (items.Length == 0 && !Busy && Error == null)
+    {
+        <div class="empty"><h3>Заявок пока нет</h3>
+            <p>@(user.IsModerator ? "Поданные заявки появятся здесь." : "Выберите секцию и сохраните первую заявку.")</p>
+        </div>
+    }
+    @foreach (var item in items.Where(a => filter == "" || a.Status == filter))
+    {
+        <article class="panel" @key="item.Id">
+            <div class="row">
+                <div class="grow">
+                    <div class="eyebrow">@Display.Role(item.ParticipationRole)</div>
+                    <h3>@sections.FirstOrDefault(s => s.Id == item.SectionId)?.Name</h3>
+                    @if (item.PaperId != null) { <p>@papers.FirstOrDefault(p => p.Id == item.PaperId)?.Name</p> }
+                    @if (item.SubmittedAt != null) { <span>Подана @item.SubmittedAt.Value.ToString("dd.MM.yyyy")</span> }
+                </div>
+                <span class="status @item.Status">@Display.Status(item.Status)</span>
+                <button class="secondary" disabled="@Busy" @onclick="() => Open(item.Id)">Открыть</button>
+            </div>
+            @if (current?.Id == item.Id)
+            {
+                var a = current;
+                <div class="sub">
+                    @if (applicant != null) { <h3>@applicant.Name</h3><p>@applicant.Email · @applicant.WorkplaceOrStudyPlace</p> }
+                    @if (papers.FirstOrDefault(p => p.Id == a.PaperId) is { } paper) { <PaperInfo Value="paper" /> }
+                    @if (a.Status == "Draft" && !user.IsModerator)
+                    {
+                        <div class="actions">
+                            <button disabled="@Busy" @onclick="Submit">Подать заявку</button>
+                            <button class="secondary" @onclick="() => Edit(a)">Изменить</button>
+                            <button class="danger" @onclick="() => Delete(a.Id)">Удалить черновик</button>
+                        </div>
+                    }
+                    @if (user.IsModerator && a.Status == "Submitted")
+                    {
+                        <button disabled="@Busy" @onclick="Review">Взять на рассмотрение</button>
+                    }
+                    @if (user.IsModerator && a.Status == "UnderReview")
+                    {
+                        @if (a.ModeratorId == user.Id)
+                        {
+                            <button disabled="@Busy" @onclick="Accept">Принять заявку</button>
+                            <form @onsubmit="Reject" @onsubmit:preventDefault>
+                                <label>Причина отказа<textarea required @bind="reason"></textarea></label>
+                                <button class="danger" disabled="@Busy">Отклонить заявку</button>
+                            </form>
+                        }
+                        else { <p>Заявку рассматривает другой модератор.</p> }
+                    }
+                    @if (a.Response?.Comments is { } message) { <p class="alert">Причина отказа — @message</p> }
+                    @if (a.Certificate != null)
+                    {
+                        <LinkToFile Url="@a.Certificate.FileUri" Label="@($"Сертификат № {a.Certificate.Number}")" Path="@($"applications/{a.Id}/certificate/file")" />
+                    }
+                    else if (user.IsModerator && a.Status == "Accepted")
+                    {
+                        <form @onsubmit="Issue" @onsubmit:preventDefault>
+                            <label>Номер сертификата<input required @bind="number" /></label>
+                            <div class="actions source">
+                                <button type="button" aria-pressed="@(!byLink ? "true" : "false")" disabled="@Busy" @onclick="() => byLink = false">С компьютера</button>
+                                <button type="button" aria-pressed="@(byLink ? "true" : "false")" disabled="@Busy" @onclick="UseLink">По ссылке</button>
+                            </div>
+                            @if (byLink)
+                            {
+                                <label>Ссылка на сертификат<input type="url" required placeholder="https://" @bind="url" /></label>
+                            }
+                            else
+                            {
+                                <FilePicker Label="Файл сертификата" @bind-File="certificateFile" Required="true" Disabled="Busy" />
+                            }
+                            <button disabled="@Busy">Выдать сертификат</button>
+                        </form>
+                    }
+                    @if (a.Notifications.Length > 0)
+                    {
+                        <div class="sub">
+                            <h3>Уведомления</h3>
+                            @foreach (var n in a.Notifications.OrderByDescending(n => n.CreatedAt))
+                            { <p><time>@n.CreatedAt.ToString("dd.MM.yyyy HH:mm") UTC</time> · @n.Message</p> }
+                        </div>
+                    }
+                    <button class="quiet" disabled="@Busy" @onclick="() => current = null">Свернуть</button>
+                </div>
+            }
+        </article>
+    }
+}
+@code {
+    [SupplyParameterFromQuery(Name = "section")] public Guid? RequestedSection { get; set; }
+    [SupplyParameterFromQuery(Name = "paper")] public Guid? RequestedPaper { get; set; }
+    private Section[] sections = [];
+    private Paper[] papers = [];
+    private Registration[] items = [];
+    private Registration? current;
+    private Profile? applicant;
+    private Guid? sectionId, paperId, editId;
+    private bool editing, byLink;
+    private IBrowserFile? attachment, certificateFile;
+    private void ResetAttachment() => attachment = null;
+    private void UseLink() { certificateFile = null; byLink = true; }
+    private string filter = "", reason = "", number = "", url = "";
+
+    protected override Task OnParametersSetAsync() => Api.User == null ? Task.CompletedTask : Run(async () =>
+    {
+        await Load();
+        if (Api.User?.IsModerator == false && (RequestedSection != null || RequestedPaper != null)) Edit(null);
+    });
+    private Task Refresh() => Run(Load);
+    private async Task Load()
+    {
+        sections = await Api.Get<Section[]>("sections");
+        papers = Api.User?.Role == "Listener" ? [] : await Api.Get<Paper[]>("papers");
+        items = (await Api.Get<Registration[]>("applications")).OrderByDescending(a => a.Status == "Draft")
+            .ThenByDescending(a => a.SubmittedAt).ToArray();
+        if (!items.Any(a => a.Status == filter)) filter = "";
+        current = null;
+    }
+    private Task Open(Guid id) => Run(() => Details(id));
+    private async Task Details(Guid id)
+    {
+        var entry = await Api.Get<Registration>($"applications/{id}");
+        applicant = Api.User?.IsModerator == true ? await Api.Get<Profile>($"participants/{entry.ParticipantId}") : null;
+        current = entry;
+        certificateFile = null;
+        byLink = false;
+        items = items.Select(a => a.Id == id ? entry : a).ToArray();
+        reason = number = url = filter = "";
+    }
+    private void Edit(Registration? draft)
+    {
+        ResetAttachment();
+        editId = draft?.Id;
+        sectionId = draft?.SectionId ?? sections.FirstOrDefault(s => s.Id == RequestedSection)?.Id;
+        paperId = draft?.PaperId ?? papers.FirstOrDefault(p => p.Id == RequestedPaper)?.Id;
+        current = null;
+        editing = true;
+    }
+    private Task SaveDraft() => Run(async () =>
+    {
+        if (sectionId == null || (Api.User?.Role != "Listener" && paperId == null))
+            throw new ApiError("Выберите секцию и, если вы выступаете, доклад.");
+        var data = new { sectionId, paperId };
+        if (attachment != null && paperId != null)
+        {
+            await Api.Upload($"papers/{paperId}/materials/file", attachment);
+            ResetAttachment();
+            papers = await Api.Get<Paper[]>("papers");
+        }
+        if (editId is Guid id) await Api.Save($"applications/{id}", data, HttpMethod.Put);
+        else editId = (await Api.Post<Registration>("applications", data)).Id;
+        editing = false;
+        await Load();
+        await Details(editId.Value);
+    }, "Черновик сохранён. Проверьте данные перед подачей.");
+    private Task Delete(Guid id) => Remove($"applications/{id}", "Удалить черновик заявки?", Load);
+    private Task Submit() => Change("submit", "Заявка подана.");
+    private Task Review() => Change("review", "Вы взяли заявку на рассмотрение.");
+    private Task Accept() => Change("accept", "Заявка принята.");
+    private Task Reject() => Change("reject", "Заявка отклонена.", new { reason });
+    private Task Issue() => Run(async () =>
+    {
+        var id = current!.Id;
+        if (byLink)
+        {
+            if (!Display.WebLink(url)) throw new ApiError("Укажите ссылку с http:// или https://.");
+            await Api.Save($"applications/{id}/certificate", new { number, fileUri = url });
+        }
+        else
+        {
+            if (certificateFile == null) throw new ApiError("Выберите файл сертификата.");
+            await Api.Upload($"applications/{id}/certificate/file", certificateFile, number);
+        }
+        await Details(id);
+    }, "Сертификат выдан.");
+    private Task Change(string action, string message, object? body = null) => Run(async () =>
+    {
+        var id = current!.Id;
+        await Api.Save($"applications/{id}/{action}", body);
+        await Details(id);
+    }, message);
+}

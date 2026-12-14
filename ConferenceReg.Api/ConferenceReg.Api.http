@@ -1,6 +1,152 @@
-@ConferenceReg.Api_HostAddress = http://localhost:5080
+@host = https://localhost:7168
+# Visual Studio. Профиль запуска https, окружение HTTP-клиента dev.
+# Выполняйте запросы сверху вниз. Пароли и ключ находятся в локальном http-client.env.json.
 
-GET {{ConferenceReg.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Создать модератора
+# @name moderator
+POST {{host}}/api/moderators
+Content-Type: application/json
+X-Moderator-Key: {{moderatorKey}}
 
-###
+{
+  "name": "Модератор конференции",
+  "email": "moderator@example.org",
+  "password": "{{moderatorPassword}}"
+}
+
+### 2. Войти как модератор
+# @name moderatorLogin
+POST {{host}}/api/session
+Content-Type: application/json
+
+{
+  "accountId": "{{moderator.response.body.$.id}}",
+  "password": "{{moderatorPassword}}"
+}
+
+### 3. Создать секцию
+# @name section
+POST {{host}}/api/sections
+Authorization: Bearer {{moderatorLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Информационные системы и технологии",
+  "startDate": "2027-04-15",
+  "endDate": "2027-04-16"
+}
+
+### 4. Получить список секций
+GET {{host}}/api/sections
+
+### 5. Зарегистрировать докладчика
+# @name speaker
+POST {{host}}/api/participants
+Content-Type: application/json
+
+{
+  "name": "Иванов Иван Иванович",
+  "email": "speaker@example.org",
+  "role": "Speaker",
+  "workplaceOrStudyPlace": "Университет",
+  "password": "{{participantPassword}}"
+}
+
+### 6. Войти как докладчик
+# @name speakerLogin
+POST {{host}}/api/session
+Content-Type: application/json
+
+{
+  "accountId": "{{speaker.response.body.$.id}}",
+  "password": "{{participantPassword}}"
+}
+
+### 7. Создать доклад
+# @name paper
+POST {{host}}/api/papers
+Authorization: Bearer {{speakerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Автоматизация регистрации участников конференции",
+  "annotation": "Модель подачи и рассмотрения заявок.",
+  "keywords": ["регистрация", "конференция"]
+}
+
+### 8. Прикрепить материал по адресу файла
+POST {{host}}/api/papers/{{paper.response.body.$.id}}/materials
+Authorization: Bearer {{speakerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "fileName": "paper.pdf",
+  "fileUri": "https://example.org/papers/paper.pdf"
+}
+
+### 9. Создать черновик заявки
+# @name draft
+POST {{host}}/api/applications
+Authorization: Bearer {{speakerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "sectionId": "{{section.response.body.$.id}}",
+  "paperId": "{{paper.response.body.$.id}}"
+}
+
+### 10. Прочитать черновик
+GET {{host}}/api/applications/{{draft.response.body.$.id}}
+Authorization: Bearer {{speakerLogin.response.body.$.accessToken}}
+
+### 11. Изменить название доклада
+PUT {{host}}/api/papers/{{paper.response.body.$.id}}
+Authorization: Bearer {{speakerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Автоматизация регистрации на научную конференцию",
+  "annotation": "Модель подачи и рассмотрения заявок.",
+  "keywords": ["регистрация", "конференция"]
+}
+
+### 12. Удалить пробный черновик
+DELETE {{host}}/api/applications/{{draft.response.body.$.id}}
+Authorization: Bearer {{speakerLogin.response.body.$.accessToken}}
+
+### 13. Создать заявку для отправки
+# @name application
+POST {{host}}/api/applications
+Authorization: Bearer {{speakerLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "sectionId": "{{section.response.body.$.id}}",
+  "paperId": "{{paper.response.body.$.id}}"
+}
+
+### 14. Подать заявку
+POST {{host}}/api/applications/{{application.response.body.$.id}}/submit
+Authorization: Bearer {{speakerLogin.response.body.$.accessToken}}
+
+### 15. Взять заявку на рассмотрение
+POST {{host}}/api/applications/{{application.response.body.$.id}}/review
+Authorization: Bearer {{moderatorLogin.response.body.$.accessToken}}
+
+### 16. Принять заявку
+POST {{host}}/api/applications/{{application.response.body.$.id}}/accept
+Authorization: Bearer {{moderatorLogin.response.body.$.accessToken}}
+
+### 17. Выдать сертификат
+POST {{host}}/api/applications/{{application.response.body.$.id}}/certificate
+Authorization: Bearer {{moderatorLogin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "number": "2027-001",
+  "fileUri": "https://example.org/certificates/2027-001.pdf"
+}
+
+### 18. Получить результат, уведомления и сертификат
+GET {{host}}/api/applications/{{application.response.body.$.id}}
+Authorization: Bearer {{speakerLogin.response.body.$.accessToken}}

@@ -1,0 +1,62 @@
+@page "/profile"
+@inherits PortalPage
+<PageTitle>Мой профиль · ConferenceReg</PageTitle>
+@if (Api.User is not { } member) { <SignInPrompt /> }
+else
+{
+    <div class="heading"><h1>Мой профиль</h1><button class="secondary" @onclick="Reload">Обновить</button></div>
+    <div class="split">
+        <aside class="panel">
+            <div class="eyebrow">@Display.Role(member.Role)</div>
+            <h2>@member.Name</h2>
+            <p>ID для входа</p><code>@member.Id</code>
+            @if (member.Role == "Speaker") { <p>Чтобы стать содокладчиком, передайте автору доклада свои ФИО, почту или ID.</p> }
+            <button class="danger" disabled="@Busy" @onclick="Delete">Удалить профиль</button>
+        </aside>
+        <form class="panel" @onsubmit="Save" @onsubmit:preventDefault>
+            <h2>Личные данные</h2>
+            <Feedback Busy="Busy" Error="@Error" Success="@Success" />
+            <label>ФИО<input required @bind="name" /></label>
+            <label>Электронная почта<input type="email" required @bind="email" /></label>
+            @if (!member.IsModerator)
+            {
+                <div class="grid">
+                    <label>Телефон<input type="tel" @bind="phone" /></label>
+                    <label>Место работы или учёбы<input @bind="work" /></label>
+                    <label>Учёная степень<input @bind="degree" /></label>
+                    <label>Учёное звание<input @bind="title" /></label>
+                </div>
+                <label>SPIN-код<input @bind="spin" /></label>
+                <label>Достижения, каждое с новой строки<textarea @bind="achievements"></textarea></label>
+            }
+            <button disabled="@Busy">Сохранить изменения</button>
+        </form>
+    </div>
+}
+@code {
+    private string name = "", email = "", achievements = "";
+    private string? phone, work, degree, title, spin;
+    private string Path => $"{Api.User!.Resource}/{Api.User.Id}";
+    protected override Task OnInitializedAsync() => Api.User == null ? Task.CompletedTask : Reload();
+    private Task Reload() => Run(async () =>
+    {
+        var p = await Api.Get<Profile>(Path);
+        name = p.Name; email = p.Email; phone = p.PhoneNumber; work = p.WorkplaceOrStudyPlace;
+        degree = p.Degree; title = p.Title; spin = p.SpinCode;
+        achievements = string.Join("\n", p.Achievements ?? []);
+    });
+    private Task Save() => Run(async () =>
+    {
+        object body = Api.User!.IsModerator ? new { name, email } : new {
+            name, email, phoneNumber = phone, workplaceOrStudyPlace = work, degree, title, spinCode = spin,
+            achievements = achievements.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        };
+        await Api.Save(Path, body, HttpMethod.Put);
+        await Api.RefreshProfile();
+    }, "Профиль обновлён.");
+    private Task Delete() => Remove(Path, "Удалить свой профиль? Доступ к кабинету будет потерян.", async () =>
+    {
+        await Api.Logout();
+        Nav.NavigateTo("/");
+    });
+}
