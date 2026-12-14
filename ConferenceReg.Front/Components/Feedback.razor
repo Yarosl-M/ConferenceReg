@@ -1,0 +1,8 @@
+@if (Busy) { <div role="status" class="progress">Загрузка…</div> }
+else if (Error != null) { <div role="alert" class="alert">@Error</div> }
+else if (Success != null) { <div role="status" class="success">@Success</div> }
+@code {
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Success { get; set; }
+}

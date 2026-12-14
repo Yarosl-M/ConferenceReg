@@ -1,0 +1,182 @@
+@page "/"
+@inherits PortalPage
+<PageTitle>Программа конференции · ConferenceReg</PageTitle>
+
+<section class="hero">
+    <div class="eyebrow"><span class="dot"></span> Регистрация участников</div>
+    <h1>Научно-техническая<br />конференция</h1>
+    <p>Выберите секцию для выступления или участия в качестве слушателя.</p>
+    <div class="actions">
+        @if (Api.User == null)
+        {
+            <a class="btn bright" href="register">Стать участником <span>↗</span></a>
+            <a class="inverse" href="login">Войти в кабинет</a>
+        }
+        else if (CanCreate)
+        {
+            <button class="bright" @onclick="NewSection">@(IsModerator ? "Добавить секцию" : "Предложить секцию")</button>
+            <a class="inverse" href="applications">@(Api.User.IsModerator ? "К заявкам" : "Мои заявки") →</a>
+        }
+        else { <a class="btn bright" href="applications">Мои заявки →</a> }
+    </div>
+</section>
+<Feedback Busy="Busy" Error="@Error" Success="@Success" />
+@if (editing && CanCreate)
+{
+    <form class="panel" @onsubmit="Save" @onsubmit:preventDefault>
+        <h3>@(id == null ? "Новая секция" : "Изменение секции")</h3>
+        @if (!IsModerator) { <p>Модератор проверит предложение. После одобрения секция появится в программе.</p> }
+        <label>Название секции<input required @bind="name" /></label>
+        <div class="grid">
+            <label>Дата начала<input type="date" required @bind="start" /></label>
+            <label>Дата окончания<input type="date" required @bind="end" /></label>
+        </div>
+        <div class="actions"><button disabled="@Busy">@(IsModerator ? "Сохранить" : "Отправить на одобрение")</button>
+            <button type="button" class="secondary" @onclick="() => editing = false">Отмена</button></div>
+    </form>
+}
+@if (CanCreate)
+{
+    <div class="heading">
+        <h2>@(IsModerator ? "Секции на одобрении" : "Мои предложения") <small>@proposals.Length</small></h2>
+        <button class="secondary" disabled="@Busy" @onclick="Refresh">Обновить</button>
+    </div>
+    @if (proposals.Length == 0 && !Busy && Error == null)
+    {
+        <p>@(IsModerator ? "Нет секций, ожидающих решения." : "Здесь появятся ваши предложения и решения модератора.")</p>
+    }
+    @foreach (var proposal in proposals)
+    {
+        <article class="panel" @key="@($"proposal-{proposal.Id}")">
+            <div class="row">
+                <div class="grow">
+                    <h3>@proposal.Name</h3>
+                    <span>@proposal.Dates</span>
+                    @if (IsModerator) { <p>Автор предложения — @(proposal.AuthorName ?? "профиль удалён")</p> }
+                </div>
+                @if (IsModerator)
+                {
+                    <div class="actions">
+                        <button disabled="@Busy" @onclick="() => Approve(proposal.Id)">Одобрить</button>
+                        <button class="danger" disabled="@Busy" @onclick="() => StartReject(proposal.Id)">Отклонить</button>
+                    </div>
+                }
+                else
+                {
+                    <span class="status @proposal.Status">@Display.Status(proposal.Status)</span>
+                    @if (proposal.Status == "Approved")
+                    {
+                        <a class="btn" href="@($"applications?section={proposal.Id}")">Подать заявку →</a>
+                    }
+                }
+            </div>
+            @if (proposal.RejectionReason is { } explanation) { <p class="alert">Причина отклонения — @explanation</p> }
+            @if (IsModerator && rejecting == proposal.Id)
+            {
+                <form class="sub" @onsubmit="() => Reject(proposal.Id)" @onsubmit:preventDefault>
+                    <label>Причина отклонения<textarea required @bind="reason"></textarea></label>
+                    <div class="actions">
+                        <button class="danger" disabled="@Busy">Подтвердить отклонение</button>
+                        <button type="button" class="quiet" @onclick="() => rejecting = null">Отмена</button>
+                    </div>
+                </form>
+            }
+        </article>
+    }
+}
+<div class="heading">
+    <h2>Секции конференции <small>@items.Length</small></h2>
+    <div class="actions">
+        <input type="search" placeholder="Поиск по названию" aria-label="Поиск секций" @bind="query" @bind:event="oninput" />
+        @if (!CanCreate) { <button class="secondary" disabled="@Busy" @onclick="Refresh">Обновить</button> }
+    </div>
+</div>
+@if (items.Length == 0 && !Busy && Error == null)
+{
+    <div class="empty">
+        <h3>Программа готовится</h3>
+        <p>Здесь появятся секции, опубликованные модератором.</p>
+        @if (Api.User == null) { <a href="login">Вход для модератора →</a> }
+    </div>
+}
+else if (!Filtered.Any() && query.Length > 0) { <p>По вашему запросу секций нет.</p> }
+@foreach (var section in Filtered)
+{
+    <article class="panel" @key="section.Id">
+        <div class="row">
+            <time class="date"><b>@section.StartDate.Day.ToString("00")</b>@section.StartDate.ToString("MMM", Ru).TrimEnd('.')</time>
+            <div class="grow"><h3>@section.Name</h3><span>@section.Dates</span></div>
+            <div class="actions">
+                <button class="secondary" @onclick="() => Open(section.Id)">Подробнее</button>
+                @if (Api.User?.IsModerator == true)
+                {
+                    <button @onclick="() => Edit(section)">Изменить</button>
+                    <button class="danger" @onclick="() => Delete(section)">Удалить</button>
+                }
+                else
+                {
+                    <a class="btn" href="@(Api.User == null ? $"register?section={section.Id}" : $"applications?section={section.Id}")">Подать заявку →</a>
+                }
+            </div>
+        </div>
+        @if (details?.Id == section.Id)
+        {
+            <div class="sub">
+                <h3>@details.Name</h3>
+                <p>Начало @details.StartDate.ToString("D", Ru) · Окончание @details.EndDate.ToString("D", Ru)</p>
+                <button class="quiet" @onclick="() => details = null">Свернуть</button>
+            </div>
+        }
+    </article>
+}
+@code {
+    private bool IsModerator => Api.User?.IsModerator == true;
+    private bool CanCreate => IsModerator || Api.User?.Role == "Speaker";
+    private static readonly System.Globalization.CultureInfo Ru = new("ru-RU");
+    private Section[] items = [];
+    private Section[] proposals = [];
+    private Guid? rejecting;
+    private string reason = "";
+    private Section? details;
+    private IEnumerable<Section> Filtered => items.Where(s => s.Name.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
+    private bool editing;
+    private Guid? id;
+    private string name = "", query = "";
+    private DateOnly start, end;
+    protected override Task OnInitializedAsync() => Refresh();
+    private Task Refresh() => Run(Load);
+    private async Task Load()
+    {
+        items = (await Api.Get<Section[]>("sections")).OrderBy(s => s.StartDate).ThenBy(s => s.Name).ToArray();
+        proposals = CanCreate ? (await Api.Get<Section[]>("sections/proposals"))
+            .OrderByDescending(s => s.Status == "Pending").ThenBy(s => s.StartDate).ToArray() : [];
+        rejecting = null;
+        details = null;
+    }
+    private Task Approve(Guid key) => Run(async () =>
+    {
+        await Api.Save($"sections/{key}/approve");
+        await Load();
+    }, "Секция одобрена и опубликована.");
+    private void StartReject(Guid key) { rejecting = key; reason = ""; }
+    private Task Reject(Guid key) => Run(async () =>
+    {
+        if (string.IsNullOrWhiteSpace(reason)) throw new ApiError("Укажите причину отклонения.");
+        await Api.Save($"sections/{key}/reject", new { reason });
+        await Load();
+    }, "Секция отклонена. Докладчик увидит причину.");
+    private Task Open(Guid key) => Run(async () => details = await Api.Get<Section>($"sections/{key}"));
+    private void NewSection() { id = null; name = ""; start = end = DateOnly.FromDateTime(DateTime.Today); editing = true; }
+    private void Edit(Section s) { id = s.Id; name = s.Name; start = s.StartDate; end = s.EndDate; editing = true; }
+    private Task Save() => Run(async () =>
+    {
+        if (end < start) throw new ApiError("Дата окончания должна быть не раньше даты начала.");
+        await Api.Save(id == null ? "sections" : $"sections/{id}", new { name, startDate = start, endDate = end },
+            id == null ? HttpMethod.Post : HttpMethod.Put);
+        editing = false;
+        query = "";
+        await Load();
+    }, IsModerator ? "Секция сохранена." : "Предложение отправлено модератору.");
+    private Task Delete(Section s) => Remove($"sections/{s.Id}", $"Удалить секцию «{s.Name}»?", async () =>
+    { editing = false; await Load(); });
+}

@@ -1,0 +1,93 @@
+@page "/login"
+@page "/register"
+@page "/register/moderator"
+@inherits PortalPage
+<PageTitle>@Heading · ConferenceReg</PageTitle>
+<div class="narrow">
+    <div class="eyebrow">Личный кабинет</div>
+    <h1>@Heading</h1>
+    <Feedback Busy="Busy" Error="@Error" Success="@Success" />
+    @if (Api.User != null)
+    {
+        <p>Вы вошли как @Api.User.Name.</p><a href="profile">Перейти в профиль</a>
+    }
+    else if (created is { } account)
+    {
+        <section class="panel">
+            <h2>Регистрация завершена</h2>
+            <p>Профиль создан. Теперь можно перейти в личный кабинет.</p>
+            <div class="actions"><button @onclick="Login" disabled="@Busy">Войти в кабинет →</button></div>
+            <a href="login">Ввести данные заново</a>
+        </section>
+    }
+    else
+    {
+        <form class="panel" @onsubmit="Submit" @onsubmit:preventDefault>
+            @if (IsLogin)
+            {
+                <label>Логин или ID<input @bind="login" required autocomplete="username" placeholder="Логин модератора или ID участника" /></label>
+            }
+            else
+            {
+                @if (IsModerator)
+                {
+                    <label>Ключ организатора<input type="password" required autocomplete="off" @bind="key" /></label>
+                }
+                else
+                {
+                    <label>Форма участия
+                        <select @bind="role">
+                            <option value="Listener">Слушатель</option>
+                            <option value="Speaker">Докладчик</option>
+                        </select>
+                    </label>
+                    <p class="hint">@RoleHint</p>
+                }
+                <label>ФИО<input required autocomplete="name" @bind="name" /></label>
+                <label>Электронная почта<input type="email" required autocomplete="email" @bind="email" /></label>
+            }
+            <label>Пароль<input required type="password" autocomplete="@(IsLogin ? "current-password" : "new-password")" @bind="password" /></label>
+            <button disabled="@Busy">@(IsLogin ? "Войти" : "Зарегистрироваться")</button>
+        </form>
+        <div class="actions">
+            @if (!IsLogin) { <a href="@($"login{Query}")">Уже есть ID? Войти</a> }
+            @if (IsLogin || IsModerator) { <a href="@($"register{Query}")">Регистрация участника</a> }
+            @if (!IsModerator) { <a href="register/moderator">Регистрация модератора</a> }
+        </div>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "section")] public Guid? SectionId { get; set; }
+    private string Query => SectionId == null ? "" : $"?section={SectionId}";
+    private string Path => new Uri(Nav.Uri).AbsolutePath.TrimEnd('/');
+    private bool IsLogin => Path == "/login";
+    private bool IsModerator => Path == "/register/moderator";
+    private string Heading => IsLogin ? "Вход" : IsModerator ? "Регистрация модератора" : "Регистрация участника";
+    private Profile? created;
+    private string role = "Listener", name = "", email = "", password = "", key = "", login = "";
+    private string RoleHint => role switch
+    {
+        "Speaker" => "Вы можете предложить секцию, добавить свой доклад или выступить содокладчиком по приглашению.",
+        _ => "Для участия в качестве слушателя доклад не требуется."
+    };
+    protected override void OnParametersSet()
+    {
+        created = null;
+        password = key = "";
+    }
+    private Task Submit() => IsLogin ? Login() : Run(async () =>
+    {
+        created = IsModerator
+            ? await Api.Post<Profile>("moderators", new { name, email, password }, key)
+            : await Api.Post<Profile>("participants", new { name, email, password, role });
+        login = created.Id.ToString();
+        key = "";
+    });
+    private Task Login() => Run(async () =>
+    {
+        await Api.Login(login, password);
+        password = "";
+        Nav.NavigateTo(SectionId != null && Api.User?.IsModerator == false ? $"/applications{Query}" : "/");
+    });
+}

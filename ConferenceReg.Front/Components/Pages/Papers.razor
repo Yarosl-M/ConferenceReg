@@ -1,0 +1,220 @@
+@page "/papers"
+@inherits PortalPage
+<PageTitle>Доклады · ConferenceReg</PageTitle>
+@if (Api.User is not { } user) { <SignInPrompt /> }
+else
+{
+    <div class="heading">
+        <h1>@(IsSpeaker ? "Мои доклады" : "Доклады")</h1>
+        <div class="actions">
+            <button class="secondary" @onclick="Refresh">Обновить</button>
+            @if (IsSpeaker) { <button @onclick="() => Edit(null)">Добавить доклад</button> }
+        </div>
+    </div>
+    <Feedback Busy="Busy" Error="@Error" Success="@Success" />
+    @if (editing)
+    {
+        <form class="panel" @onsubmit="Save" @onsubmit:preventDefault>
+            <h2>@(editId == null ? "Новый доклад" : "Изменение доклада")</h2>
+            <label>Название<input required @bind="name" /></label>
+            <label>Аннотация<textarea required @bind="annotation"></textarea></label>
+            @if (editId == null)
+            {
+                <label>Содокладчики (необязательно)
+                    <textarea @bind="coSpeakers" placeholder="ФИО, электронная почта или ID докладчика"></textarea>
+                </label>
+                <p class="hint">Укажите зарегистрированных докладчиков по одному на строку. После сохранения они увидят приглашение в разделе «Доклады».</p>
+            }
+            <label>Ключевые слова через запятую<input @bind="keywords" /></label>
+            <label>Текст доклада<textarea rows="6" @bind="body"></textarea></label>
+            <FilePicker Label="Прикрепить материал с компьютера (необязательно)" @bind-File="newFile" Disabled="Busy" />
+            <div class="actions"><button disabled="@Busy">Сохранить</button>
+                <button type="button" class="secondary" @onclick="() => editing = false">Отмена</button></div>
+        </form>
+    }
+    @if (items.Length == 0 && !Busy && !editing && Error == null)
+    {
+        <div class="empty"><h3>Докладов пока нет</h3>
+            @if (IsSpeaker) { <p>Создайте свой доклад или дождитесь приглашения от другого докладчика.</p> }
+        </div>
+    }
+    @foreach (var paper in items)
+    {
+        <article class="panel" @key="paper.Id">
+            <div class="row">
+                <div class="grow">
+                    @if (IsSpeaker)
+                    {
+                        <div class="eyebrow">@Display.Role(paper.RoleFor(user))</div>
+                    }
+                    <h3>@paper.Name</h3>
+                    @if (paper.Invitations.Any(i => i.CoSpeakerId == user.Id && i.ConfirmedAt == null))
+                    {
+                        <span>Вас пригласили выступить. Откройте доклад, чтобы подтвердить участие.</span>
+                    }
+                </div>
+                <button class="secondary" @onclick="() => Open(paper.Id)">Открыть</button>
+                @if (paper.SpeakerId == user.Id)
+                {
+                    <button class="quiet" @onclick="() => Edit(paper)">Изменить</button>
+                    <button class="danger" @onclick="() => Delete(paper)">Удалить</button>
+                }
+            </div>
+            @if (selected?.Id == paper.Id)
+            {
+                <div class="sub">
+                    @if (selected.SpeakerId == user.Id)
+                    {
+                        <PaperInfo Value="selected" Edit="EditFile" />
+                        <form class="sub" @onsubmit="SaveFile" @onsubmit:preventDefault>
+                            <h3>@(fileId == null ? "Добавить материал" : "Изменить материал")</h3>
+                            <div class="actions source">
+                                <button type="button" aria-pressed="@(!byLink ? "true" : "false")" disabled="@Busy" @onclick="() => byLink = false">С компьютера</button>
+                                <button type="button" aria-pressed="@(byLink ? "true" : "false")" disabled="@Busy" @onclick="UseLink">По ссылке</button>
+                            </div>
+                            @if (byLink)
+                            {
+                                <div class="grid">
+                                    <label>Название файла<input required @bind="fileName" placeholder="Доклад.pdf" /></label>
+                                    <label>Ссылка на файл<input required type="url" @bind="url" placeholder="https://" /></label>
+                                </div>
+                            }
+                            else
+                            {
+                                <FilePicker @key="fileId" @bind-File="upload" Required="true" Disabled="Busy" />
+                            }
+                            <div class="actions">
+                                <button disabled="@Busy">@(fileId == null ? "Прикрепить" : "Сохранить материал")</button>
+                                @if (fileId != null) { <button type="button" class="quiet" @onclick="ClearFile">Отмена</button> }
+                            </div>
+                        </form>
+                        <form class="sub" @onsubmit="Invite" @onsubmit:preventDefault>
+                            <h3>Содокладчики</h3>
+                            @foreach (var i in selected.Invitations)
+                            {
+                                <p>@(i.Name ?? i.CoSpeakerId.ToString()) · @(i.ConfirmedAt == null ? "Ожидает подтверждения" : "Участие подтверждено")</p>
+                            }
+                            <label>Пригласить докладчика<input required @bind="guest" placeholder="ФИО, электронная почта или ID" /></label>
+                            <button disabled="@Busy" class="secondary">Пригласить</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <PaperInfo Value="selected" />
+                        @foreach (var i in selected.Invitations.Where(i => i.CoSpeakerId == user.Id))
+                        {
+                            @if (i.ConfirmedAt != null) { <p>Вы подтвердили участие.</p> }
+                            else { <button disabled="@Busy" @onclick="() => Confirm(i.Id)">Подтвердить участие</button> }
+                        }
+                    }
+                    <div class="actions sub">
+                        @if (IsSpeaker)
+                        {
+                            <a class="btn" href="@($"applications?section={SectionId}&paper={paper.Id}")">К заявке →</a>
+                        }
+                        <button class="quiet" disabled="@Busy" @onclick="() => selected = null">Свернуть</button>
+                    </div>
+                </div>
+            }
+        </article>
+    }
+}
+@code {
+    [SupplyParameterFromQuery(Name = "section")] public Guid? SectionId { get; set; }
+    private bool IsSpeaker => Api.User?.Role == "Speaker";
+    private Paper[] items = [];
+    private Paper? selected;
+    private Guid? editId, fileId;
+    private bool editing, byLink;
+    private IBrowserFile? upload, newFile;
+    private string name = "", annotation = "", keywords = "", fileName = "", url = "", guest = "";
+    private string? body;
+    private string coSpeakers = "";
+    protected override Task OnInitializedAsync() => Api.User == null ? Task.CompletedTask : Refresh();
+    private Task Refresh() => Run(async () => { await Load(); selected = null; });
+    private async Task Load() => items = await Api.Get<Paper[]>("papers");
+    private Task Open(Guid id) => Run(async () =>
+    {
+        selected = await Api.Get<Paper>($"papers/{id}");
+        ClearFile();
+        guest = "";
+    });
+    private void Edit(Paper? paper)
+    {
+        newFile = null;
+        coSpeakers = "";
+        editing = true;
+        editId = paper?.Id;
+        name = paper?.Name ?? "";
+        annotation = paper?.Annotation ?? "";
+        keywords = string.Join(", ", paper?.Keywords ?? []);
+        body = paper?.Text;
+    }
+    private Task Save() => Run(async () =>
+    {
+        var data = new { name, annotation, text = body, keywords = keywords.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) };
+        if (editId is Guid id) await Api.Save($"papers/{id}", data, HttpMethod.Put);
+        else
+        {
+            var guests = coSpeakers.Split(['\n', ';', ','], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            editId = (await Api.Post<Paper>("papers", new { data.name, data.annotation, data.text, data.keywords, coSpeakers = guests })).Id;
+        }
+        if (newFile != null)
+        {
+            try { await Api.Upload($"papers/{editId}/materials/file", newFile); }
+            catch (ApiError e) { throw new ApiError($"Доклад сохранён без файла. {e.Message}"); }
+            newFile = null;
+        }
+        editing = false;
+        await Load();
+        selected = await Api.Get<Paper>($"papers/{editId}");
+        ClearFile();
+        guest = "";
+    }, "Доклад сохранён.");
+    private Task Delete(Paper paper) => Remove($"papers/{paper.Id}", $"Удалить доклад «{paper.Name}»?", async () =>
+    { editing = false; selected = null; await Load(); });
+    private void EditFile(Material file)
+    {
+        upload = null;
+        fileId = file.Id;
+        fileName = file.FileName;
+        url = file.FileUri ?? "";
+        byLink = file.FileUri != null;
+    }
+    private void UseLink() { upload = null; byLink = true; }
+    private void ClearFile() { fileId = null; fileName = url = ""; upload = null; byLink = false; }
+    private Task SaveFile() => Run(async () =>
+    {
+        var path = $"papers/{selected!.Id}/materials";
+        if (fileId != null) path += $"/{fileId}";
+        if (byLink)
+        {
+            if (!Display.WebLink(url)) throw new ApiError("Укажите ссылку с http:// или https://.");
+            await Api.Save(path, new { fileName, fileUri = url }, fileId == null ? HttpMethod.Post : HttpMethod.Put);
+        }
+        else
+        {
+            if (upload == null) throw new ApiError("Выберите материал с компьютера.");
+            await Api.Upload($"{path}/file", upload, replace: fileId != null);
+        }
+        ClearFile();
+        await ReloadSelected();
+    }, "Материал сохранён.");
+    private Task Invite() => Run(async () =>
+    {
+        await Api.Save($"papers/{selected!.Id}/invitations", new { speaker = guest.Trim() });
+        guest = "";
+        await ReloadSelected();
+    }, "Приглашение отправлено.");
+    private Task Confirm(Guid invitationId) => Run(async () =>
+    {
+        await Api.Save($"papers/{selected!.Id}/invitations/{invitationId}/confirm");
+        await ReloadSelected();
+    }, "Участие подтверждено.");
+    private async Task ReloadSelected()
+    {
+        var updated = await Api.Get<Paper>($"papers/{selected!.Id}");
+        selected = updated;
+        items = items.Select(p => p.Id == updated.Id ? updated : p).ToArray();
+    }
+}

@@ -112,6 +112,9 @@ ipch/
 *.sdf
 *.cachefile
 *.VC.db
+ConferenceReg.db
+ConferenceReg.db-*
+ConferenceReg.Api/http-client.env.json
 *.VC.VC.opendb
 
 # Visual Studio profiler

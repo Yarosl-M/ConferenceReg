@@ -1,0 +1,77 @@
+@page "/people"
+@inherits PortalPage
+<PageTitle>Пользователи · ConferenceReg</PageTitle>
+@if (Api.User == null) { <SignInPrompt /> }
+else if (!Api.User.IsModerator) { <h1>Доступ только для модератора</h1> }
+else
+{
+    <div class="heading">
+        <h1>Пользователи</h1>
+        <div class="actions">
+            <button class="secondary" @onclick="Refresh">Обновить</button>
+            <button @onclick="() => adding = !adding">@(adding ? "Отмена" : "Добавить модератора")</button>
+        </div>
+    </div>
+    <Feedback Busy="Busy" Error="@Error" Success="@Success" />
+    @if (adding)
+    {
+        <form class="panel" @onsubmit="Create" @onsubmit:preventDefault>
+            <h2>Новый модератор</h2>
+            <label>ФИО<input required @bind="name" /></label>
+            <div class="grid">
+                <label>Электронная почта<input required type="email" @bind="email" /></label>
+                <label>Пароль<input required type="password" autocomplete="new-password" @bind="password" /></label>
+            </div>
+            <button disabled="@Busy">Создать профиль</button>
+        </form>
+    }
+    <div class="heading">
+        <div class="actions">
+            <button class="@(moderators ? "secondary" : "")" @onclick="() => Switch(false)">Участники</button>
+            <button class="@(moderators ? "" : "secondary")" @onclick="() => Switch(true)">Модераторы</button>
+        </div>
+        <input type="search" aria-label="Поиск пользователей" placeholder="Поиск по ФИО или почте" @bind="query" @bind:event="oninput" />
+    </div>
+    @if (!Busy && !Filtered.Any()) { <p>Пользователей нет.</p> }
+    @foreach (var person in Filtered)
+    {
+        <article class="panel" @key="person.Id">
+            <div class="row"><div class="grow"><h3>@person.Name</h3>@Display.Role(person.Role) · @person.Email</div>
+                <button class="secondary" @onclick="() => Open(person.Id)">Профиль</button>
+            </div>
+            @if (details?.Id == person.Id)
+            {
+                <div class="sub">
+                    <code>@details.Id</code>
+                    <p>@details.PhoneNumber @details.WorkplaceOrStudyPlace</p>
+                    <p>@details.Degree @details.Title @details.SpinCode</p>
+                    @foreach (var achievement in details.Achievements ?? []) { <p>@achievement</p> }
+                    <button class="quiet" @onclick="() => details = null">Свернуть</button>
+                </div>
+            }
+        </article>
+    }
+}
+@code {
+    private bool moderators, adding;
+    private string name = "", email = "", password = "", query = "";
+    private Profile[] people = [];
+    private Profile? details;
+    private IEnumerable<Profile> Filtered => people.Where(p => $"{p.Name} {p.Email}".Contains(query.Trim(), StringComparison.OrdinalIgnoreCase));
+    private string Resource => moderators ? "moderators" : "participants";
+    protected override Task OnInitializedAsync() => Api.User?.IsModerator == true ? Refresh() : Task.CompletedTask;
+    private Task Switch(bool tab) => Run(async () => { moderators = tab; query = ""; people = []; await Load(); });
+    private Task Refresh() => Run(Load);
+    private async Task Load() { details = null; people = await Api.Get<Profile[]>(Resource); }
+    private Task Open(Guid id) => Run(async () => details = await Api.Get<Profile>($"{Resource}/{id}"));
+    private Task Create() => Run(async () =>
+    {
+        var profile = await Api.Post<Profile>("moderators", new { name, email, password });
+        adding = false;
+        moderators = true;
+        name = email = password = query = "";
+        await Load();
+        details = profile;
+        Success = $"Модератор создан. ID для входа — {profile.Id}";
+    });
+}

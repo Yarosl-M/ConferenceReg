@@ -1,0 +1,107 @@
+* { box-sizing:border-box }
+:root { --ink:#142344; --blue:#2449bd; --line:#dce3ee; --muted:#51617b; --paper:#f5f7fb }
+body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.5 "Segoe UI",Arial,sans-serif }
+.wrap { width:min(1160px,92%); margin:auto }
+header { background:#fff; border-bottom:1px solid var(--line) }
+.bar,nav,.brand,.account,.actions,.row,.heading,footer { display:flex; align-items:center; gap:14px; flex-wrap:wrap }
+.bar { min-height:80px; gap:clamp(16px,3vw,48px); padding:14px 0 }
+.brand { color:var(--ink); font-size:22px; font-weight:750; letter-spacing:-.9px; gap:9px }
+nav { flex:1; gap:clamp(12px,2vw,28px) }
+nav a,.account { color:var(--muted); font-weight:600; font-size:15px }
+nav a.active,.account.active { color:var(--blue); text-decoration:underline; text-underline-offset:9px; text-decoration-thickness:2px }
+.account { gap:8px }
+.account b { background:#e9efff; color:var(--blue); border-radius:50%; width:32px; text-align:center; line-height:32px }
+main.wrap { min-height:calc(100vh - 185px); margin:32px auto 64px }
+footer { justify-content:space-between; color:var(--muted); padding:20px 0; border-top:1px solid var(--line); font-size:14px }
+h1,h2,h3,p { margin:0 0 12px; overflow-wrap:anywhere }
+h1,h2,h3 { line-height:1.2; letter-spacing:-.03em }
+h1 { font-size:clamp(30px,4.1vw,44px) }
+h2 { font-size:clamp(23px,3vw,30px) }
+h3 { font-size:20px; margin-bottom:5px }
+p,.grow span,time,.hint { color:var(--muted) }
+.eyebrow { color:var(--blue); letter-spacing:.12em; font-weight:700; font-size:12px; text-transform:uppercase; margin-bottom:8px }
+.hero { background:url(waves.svg) right center / auto 100% no-repeat, linear-gradient(110deg,#12234e,#182f75 66%,#1d4591);
+    color:white; border-radius:24px; padding:clamp(24px,4.4vw,60px); margin-bottom:38px; position:relative }
+.hero .eyebrow { color:#96efda; margin-bottom:22px }
+.dot { display:inline-block; width:8px; height:8px; background:#96efda; border-radius:50%; margin-right:6px }
+.hero h1 { font-size:clamp(32px,4.6vw,58px); line-height:1.04; letter-spacing:-.045em }
+.hero p { color:#e0e8ff; max-width:440px; font-size:18px; margin:18px 0 28px }
+.hero .actions { gap:24px }
+a { color:var(--blue); font-weight:600; text-decoration:none; overflow-wrap:anywhere }
+a:hover { text-decoration:underline; text-underline-offset:4px }
+button,.btn,.quiet,.inverse { display:inline-flex; align-items:center; justify-content:center; gap:12px; font:600 15px/1.35 "Segoe UI",Arial,sans-serif;
+    min-height:43px; padding:10px 18px; cursor:pointer; border:1px solid transparent; border-radius:10px; transition:background .16s }
+button,.btn { color:white; background:var(--blue) }
+button:hover,.btn:hover { background:#133394; text-decoration:none }
+button:disabled { opacity:.58; cursor:wait }
+.bright { color:#11284a; background:#9cf4db; padding:13px 22px }
+.bright:hover { background:#c9ffed }
+.inverse,.quiet { background:transparent; color:var(--blue); padding-inline:5px }
+.inverse { color:white }
+.quiet:hover,.secondary:hover { background:#eaf0fb }
+.secondary { background:white; border-color:#cdd7e8; color:var(--ink) }
+.danger { background:#ffeff1; color:#aa2337 }
+.danger:hover { background:#ffdce1 }
+:focus-visible { outline:3px solid #6187f9; outline-offset:3px }
+.heading { justify-content:space-between; margin:28px 0 20px }
+.heading h1,.heading h2,.row h3:last-child { margin:0 }
+.actions { gap:12px }
+small { display:inline-block; font-size:15px; color:var(--blue); vertical-align:middle; padding:4px 10px; background:#e5ecff; border-radius:20px }
+.panel,.empty { background:white; border:1px solid var(--line); padding:clamp(18px,2.4vw,30px); border-radius:18px; margin-bottom:16px; overflow-wrap:anywhere }
+.empty { text-align:center; padding:48px 20px; border-style:dashed }
+.empty h3 { margin-bottom:8px }
+.grow { flex:1 1 200px; min-width:0 }
+.grow p { margin:6px 0 }
+.date { flex:none; display:grid; text-align:center; text-transform:uppercase; font-weight:600; font-size:12px; color:var(--blue); background:#eaf1ff; border-radius:14px; min-width:66px; padding:10px }
+.date b { font-size:25px; line-height:1.1 }
+.row { gap:20px }
+.sub { margin-top:20px; border-top:1px solid var(--line); padding-top:20px }
+.narrow { max-width:570px; margin:48px auto }
+.narrow h1 { margin-bottom:24px }
+.grid,.split { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px }
+.split { grid-template-columns:minmax(255px,1fr) 2fr; align-items:start }
+label { display:grid; gap:8px; font-size:15px; font-weight:600; margin-bottom:18px }
+input,select,textarea { width:100%; min-width:0; padding:11px 14px; color:var(--ink); font:400 16px/1.4 "Segoe UI",sans-serif; background:#fff; border:1px solid #c9d4e5; border-radius:10px }
+textarea { min-height:100px; resize:vertical }
+.heading select,.heading input { width:auto; max-width:100% }
+form h2,form h3 { margin-bottom:20px }
+form .hint { margin:0 0 20px; font-size:15px }
+form a+.hint,.panel>.actions,.panel>form,.sub>form { margin-top:16px }
+code { display:block; font-size:15px; color:#193976; background:#eef4fc; padding:14px; border-radius:8px; margin-bottom:18px; user-select:all; overflow-wrap:anywhere }
+.status { font-weight:600; font-size:14px; background:#eef2f8; padding:6px 13px; border-radius:20px }
+.alert,.success,.progress { padding:14px 18px; border-radius:10px; margin:16px 0; overflow-wrap:anywhere }
+.alert,.Rejected { background:#ffebed; color:#982036 }
+.success,.Accepted,.Approved { color:#106147; background:#dcf7ed }
+.progress,.Submitted { color:#1e419d; background:#e6eeff }
+.UnderReview,.Pending { color:#82500c; background:#fff0d4 }
+summary { color:var(--blue); cursor:pointer; margin:16px 0 }
+.text { white-space:pre-wrap }
+.source { margin:16px 0; gap:4px; background:#edf2fc; width:fit-content; padding:4px; border-radius:12px }
+.source button { background:transparent; color:var(--muted); min-height:36px; padding:8px 14px }
+.source button[aria-pressed="true"] { color:var(--blue); background:white; box-shadow:0 1px 5px #14234418 }
+.picker { margin:16px 0 20px; border:1px dashed #9caed4; padding:16px; border-radius:12px; background:#f7faff }
+.picker label,.picker .hint { margin:0 }
+.picker input { padding:8px 0; background:transparent; border:0 }
+.picker input::file-selector-button { cursor:pointer; padding:10px 14px; border:1px solid #cdd7e8; border-radius:8px; background:white; color:var(--blue); font-weight:600; margin-right:12px }
+#blazor-error-ui { display:none; padding:20px; position:fixed; bottom:0; width:100%; background:#fff4d6 }
+@media (max-width:1000px) {
+    .bar { justify-content:space-between; gap:12px }
+    nav { order:3; flex-basis:100%; padding:6px 0; gap:16px }
+    .hero { background-size:65% auto,cover; background-position:right bottom,center }
+    .hero p { width:60% }
+}
+@media (max-width:720px) {
+    .grid,.split { grid-template-columns:1fr }
+    .hero { background-image:linear-gradient(100deg,#132654 10%,#142e69e6 57%,#14347899),url(waves.svg); background-size:cover,auto 85%; background-position:center,right bottom }
+    .hero p { width:100%; font-size:16px }
+    .hero h1 { font-size:clamp(24px,6.6vw,38px) }
+    .hero .actions,.actions,.row { gap:10px }
+    .heading .actions { width:100% }
+    .heading input { flex:1; width:140px }
+    .row .actions { flex-basis:100% }
+    main.wrap { margin-top:20px }
+    .brand { font-size:19px }
+    .bar .btn { padding:9px 12px }
+    nav a { font-size:14px }
+    .narrow { margin:28px auto }
+}
