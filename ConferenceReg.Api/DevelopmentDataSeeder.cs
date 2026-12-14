@@ -17,18 +17,17 @@ public static class DevelopmentDataSeeder
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ConferenceRegDbContext>();
+        var seedIds = SeedSections.Select(section => section.Id).ToArray();
+        var existingIds = await db.Sections.Where(section => seedIds.Contains(section.Id))
+            .Select(section => section.Id).ToHashSetAsync(ct);
 
-        foreach (var section in SeedSections)
+        foreach (var section in SeedSections.Where(section => !existingIds.Contains(section.Id)))
         {
-            var id = section.Id.ToString();
-            var status = SectionStatus.Approved.ToString();
-            var startDate = section.StartDate.ToString("yyyy-MM-dd");
-            var endDate = section.EndDate.ToString("yyyy-MM-dd");
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
-                INSERT INTO Sections (Id, Name, StartDate, EndDate, Status, ProposedById, ReviewedById, RejectionReason)
-                SELECT {id}, {section.Name}, {startDate}, {endDate}, {status}, NULL, NULL, NULL
-                WHERE NOT EXISTS (SELECT 1 FROM Sections WHERE Id = {id})
-                """, ct);
+            var entity = Section.CreatePublished(section.Name, section.StartDate, section.EndDate);
+            db.Entry(entity).Property(s => s.Id).CurrentValue = section.Id;
+            db.Sections.Add(entity);
         }
+
+        await db.SaveChangesAsync(ct);
     }
 }
