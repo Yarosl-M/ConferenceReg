@@ -31,13 +31,6 @@ public sealed class Section : IAggregateRoot
         return section;
     }
 
-    public static Section CreatePublished(string name, DateOnly startDate, DateOnly endDate)
-    {
-        var section = new Section { Status = SectionStatus.Approved };
-        section.Update(name, startDate, endDate);
-        return section;
-    }
-
     public void Approve(Moderator moderator) => Decide(moderator, SectionStatus.Approved, null);
 
     public void Reject(Moderator moderator, string reason)

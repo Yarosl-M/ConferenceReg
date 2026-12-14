@@ -25,7 +25,7 @@
         <form class="panel" @onsubmit="Submit" @onsubmit:preventDefault>
             @if (IsLogin)
             {
-                <label>Логин или ID<input @bind="login" required autocomplete="username" placeholder="Логин модератора или ID участника" /></label>
+                <label>Email модератора или ID участника<input @bind="login" required autocomplete="username" placeholder="ID участника" /></label>
             }
             else
             {

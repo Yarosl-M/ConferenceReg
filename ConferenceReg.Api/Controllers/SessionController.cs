@@ -31,12 +31,21 @@ public sealed class SessionController(
     public async Task<IActionResult> Login(LoginRequest request, CancellationToken ct)
     {
         Guid accountId;
+        Moderator? loginModerator = null;
         if (!string.IsNullOrWhiteSpace(request.Login))
         {
             if (request.AccountId.HasValue) return BadRequest("Укажите только логин или ID.");
-            if (!string.Equals(request.Login.Trim(), LocalModerator.Login, StringComparison.OrdinalIgnoreCase))
-                return Unauthorized();
-            accountId = LocalModerator.Id;
+            var login = request.Login.Trim();
+            if (string.Equals(login, LocalModerator.Login, StringComparison.OrdinalIgnoreCase))
+                accountId = LocalModerator.Id;
+            else if (environment.IsDevelopment())
+            {
+                loginModerator = (await moderators.ListAsync(
+                    moderator => moderator.Email.ToLower() == login.ToLower(), ct)).SingleOrDefault();
+                if (loginModerator is null) return Unauthorized();
+                accountId = loginModerator.Id;
+            }
+            else return Unauthorized();
         }
         else if (request.AccountId is Guid id) accountId = id;
         else return BadRequest("Укажите логин или ID учётной записи.");
@@ -58,7 +67,9 @@ public sealed class SessionController(
         else
         {
             participant = await participants.GetByIdAsync(accountId, ct);
-            var moderator = participant is null ? await moderators.GetByIdAsync(accountId, ct) : null;
+            Moderator? moderator = null;
+            if (participant is null)
+                moderator = loginModerator ?? await moderators.GetByIdAsync(accountId, ct);
             var hash = participant?.PasswordHash ?? moderator?.PasswordHash;
             if (hash is null || hasher.VerifyHashedPassword(participant?.Email ?? moderator!.Email,
                     hash, request.Password) == PasswordVerificationResult.Failed)
