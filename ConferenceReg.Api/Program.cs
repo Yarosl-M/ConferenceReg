@@ -46,7 +46,10 @@ var app = builder.Build();
 await app.Services.InitializeDatabaseAsync();
 
 if (app.Environment.IsDevelopment())
+{
+    await DevelopmentDataSeeder.SeedAsync(app.Services);
     app.MapOpenApi();
+}
 
 app.UseHttpsRedirection();
 app.UseAuthentication();
